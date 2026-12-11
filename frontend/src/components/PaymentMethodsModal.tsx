@@ -1,24 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { X, Loader, CreditCard } from 'lucide-react';
+import React from 'react';
+import { X, CreditCard } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getApiBase } from '../api/config';
-
-interface InstallmentOption {
-  installments: number;
-  installment_amount: number;
-  total_amount: number;
-  interest_rate: number;
-  labels: string[];
-}
-
-interface PaymentMethodInstallments {
-  payment_method_id: string;
-  payment_type_id: string;
-  name: string;
-  secure_thumbnail: string;
-  thumbnail: string;
-  payer_costs: InstallmentOption[];
-}
 
 interface Props {
   amount: number;
@@ -26,57 +8,38 @@ interface Props {
   onClose: () => void;
 }
 
+const PAYMENT_METHODS = [
+  {
+    id: 'visa',
+    name: 'Visa',
+    logo: 'https://www.mercadopago.com/org-img/MP3/API/logos/visa.gif',
+  },
+  {
+    id: 'master',
+    name: 'Mastercard',
+    logo: 'https://www.mercadopago.com/org-img/MP3/API/logos/master.gif',
+  },
+  {
+    id: 'naranja',
+    name: 'Naranja',
+    logo: 'https://www.mercadopago.com/org-img/MP3/API/logos/naranja.gif',
+  },
+];
+
+const INSTALLMENTS = [1, 3, 6];
+
+function getInstallments(amount: number) {
+  return INSTALLMENTS.map((n) => ({
+    installments: n,
+    installment_amount: Math.ceil((amount / n) * 100) / 100,
+    total_amount: amount,
+  }));
+}
+
 export default function PaymentMethodsModal({ amount, isOpen, onClose }: Props) {
-  const [methods, setMethods] = useState<PaymentMethodInstallments[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      fetchInstallments();
-    }
-  }, [isOpen, amount]);
-
-  const fetchInstallments = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
-      const apiBase = getApiBase();
-      if (!apiBase) {
-        setError('API no configurada');
-        setLoading(false);
-        return;
-      }
-
-      const response = await fetch(
-        `${apiBase}/api/installments/all?amount=${amount}`,
-        {
-          method: 'GET',
-          headers: { 'Content-Type': 'application/json' },
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`Error ${response.status}`);
-      }
-
-      const data = await response.json();
-      
-      if (Array.isArray(data)) {
-        setMethods(data);
-      } else {
-        setError('Formato de respuesta inesperado');
-      }
-    } catch (err) {
-      console.error('Error fetching installments:', err);
-      setError(err instanceof Error ? err.message : 'Error desconocido');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   if (!isOpen) return null;
+
+  const installments = getInstallments(amount);
 
   return (
     <AnimatePresence>
@@ -106,13 +69,13 @@ export default function PaymentMethodsModal({ amount, isOpen, onClose }: Props) 
               <div>
                 <h2 className="text-xl font-bold text-gray-900">Medios de pago</h2>
                 <p className="text-sm text-gray-500">
-                  Monto: ${amount.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+                  Monto: ${amount.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors"
+              className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors cursor-pointer"
             >
               <X size={20} className="text-gray-500" />
             </button>
@@ -120,106 +83,59 @@ export default function PaymentMethodsModal({ amount, isOpen, onClose }: Props) 
 
           {/* Content */}
           <div className="p-6 overflow-y-auto max-h-[calc(85vh-80px)]">
-            {loading ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <Loader className="animate-spin text-primary-600 mb-3" size={32} />
-                <p className="text-gray-500">Cargando opciones de pago...</p>
-              </div>
-            ) : error ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mb-3">
-                  <X className="text-red-600" size={24} />
-                </div>
-                <p className="text-red-600 font-medium">Error al cargar</p>
-                <p className="text-gray-500 text-sm">{error}</p>
-              </div>
-            ) : methods.length === 0 ? (
-              <div className="text-center py-12 text-gray-500">
-                No hay opciones de pago disponibles
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {methods.map((method) => (
-                  <div
-                    key={method.payment_method_id}
-                    className="border border-gray-200 rounded-xl p-4 hover:border-primary-300 hover:shadow-md transition-all bg-white"
-                  >
-                    {/* Logo y nombre */}
-                    <div className="flex items-center gap-3 mb-4 pb-3 border-b border-gray-100">
-                      {method.secure_thumbnail || method.thumbnail ? (
-                        <img
-                          src={method.secure_thumbnail || method.thumbnail}
-                          alt={method.name}
-                          className="h-8 object-contain"
-                          style={{ maxWidth: '64px' }}
-                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                        />
-                      ) : (
-                        <div className="w-12 h-8 bg-gray-100 rounded flex items-center justify-center">
-                          <CreditCard size={16} className="text-gray-400" />
-                        </div>
-                      )}
-                      <div className="flex-1">
-                        <p className="font-bold text-sm text-gray-900">{method.name}</p>
-                      </div>
-                    </div>
-
-                    {/* Opciones de cuotas */}
-                    <div className="space-y-2">
-                      {method.payer_costs && method.payer_costs.length > 0 ? (
-                        method.payer_costs.map((cost) => {
-                          const hasInterest = cost.interest_rate > 0;
-                          const totalAmount =
-                            cost.total_amount ?? cost.installment_amount * cost.installments;
-                          const extraInterest = Math.max(0, totalAmount - amount);
-
-                          return (
-                            <div
-                              key={`${method.payment_method_id}-${cost.installments}`}
-                              className="px-3 py-2 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"
-                            >
-                              <div className="flex items-baseline justify-between mb-1">
-                                <span className="font-semibold text-sm text-gray-900">
-                                  {cost.installments === 1 ? '1 cuota' : `${cost.installments} cuotas`}
-                                </span>
-                                <span className={`text-xs font-bold px-2 py-0.5 rounded ${
-                                  hasInterest ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'
-                                }`}>
-                                  {hasInterest ? `+${(cost.interest_rate * 100).toFixed(1)}%` : 'Sin interés'}
-                                </span>
-                              </div>
-                              <div className="flex items-baseline justify-between">
-                                <span className="text-base font-bold text-gray-900">
-                                  ${cost.installment_amount.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
-                                </span>
-                                {cost.installments > 1 && (
-                                  <span className="text-xs text-gray-500">c/u</span>
-                                )}
-                              </div>
-                              <p className="text-xs text-gray-500 mt-1.5 pt-1.5 border-t border-gray-200/80">
-                                Total a pagar:{' '}
-                                <span className={`font-semibold ${extraInterest > 0 ? 'text-red-700' : 'text-gray-800'}`}>
-                                  ${totalAmount.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </span>
-                                {extraInterest > 0.01 && (
-                                  <span className="text-red-600 ml-1">
-                                    (+${extraInterest.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} interés)
-                                  </span>
-                                )}
-                              </p>
-                            </div>
-                          );
-                        })
-                      ) : (
-                        <p className="text-xs text-gray-500 text-center py-3">
-                          Sin opciones disponibles
-                        </p>
-                      )}
-                    </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {PAYMENT_METHODS.map((method) => (
+                <div
+                  key={method.id}
+                  className="border border-gray-200 rounded-xl p-4 hover:border-primary-300 hover:shadow-md transition-all bg-white"
+                >
+                  {/* Logo y nombre */}
+                  <div className="flex items-center gap-3 mb-4 pb-3 border-b border-gray-100">
+                    <img
+                      src={method.logo}
+                      alt={method.name}
+                      className="h-8 object-contain"
+                      style={{ maxWidth: '64px' }}
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                    />
+                    <p className="font-bold text-sm text-gray-900">{method.name}</p>
                   </div>
-                ))}
-              </div>
-            )}
+
+                  {/* Cuotas */}
+                  <div className="space-y-2">
+                    {installments.map((cost) => (
+                      <div
+                        key={cost.installments}
+                        className="px-3 py-2 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors"
+                      >
+                        <div className="flex items-baseline justify-between mb-1">
+                          <span className="font-semibold text-sm text-gray-900">
+                            {cost.installments === 1 ? '1 cuota' : `${cost.installments} cuotas`}
+                          </span>
+                          <span className="text-xs font-bold px-2 py-0.5 rounded bg-green-100 text-green-700">
+                            Sin interés
+                          </span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-base font-bold text-gray-900">
+                            ${cost.installment_amount.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </span>
+                          {cost.installments > 1 && (
+                            <span className="text-xs text-gray-500">c/u</span>
+                          )}
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1.5 pt-1.5 border-t border-gray-200/80">
+                          Total a pagar:{' '}
+                          <span className="font-semibold text-gray-800">
+                            ${cost.total_amount.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </span>
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </motion.div>
       </div>
