@@ -40,7 +40,7 @@ export default function AdminProducts() {
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
-      // Cambiar direcci├│n si es el mismo campo
+      // Cambiar dirección si es el mismo campo
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
     } else {
       // Nuevo campo, ordenar ascendente por defecto

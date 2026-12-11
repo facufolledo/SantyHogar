@@ -35,24 +35,40 @@ class InstallmentsService:
             {
                 "payment_method_id": "visa",
                 "payment_type_id": "credit_card",
-                "name": "Visa (simulado)",
+                "name": "Visa",
                 "secure_thumbnail": "https://www.mercadopago.com/org-img/MP3/API/logos/visa.gif",
                 "thumbnail": "https://www.mercadopago.com/org-img/MP3/API/logos/visa.gif",
                 "payer_costs": [
                     {"installments": 1, "installment_amount": round(amount, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO"]},
                     {"installments": 3, "installment_amount": round(amount / 3, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO", "CFT_0%"]},
                     {"installments": 6, "installment_amount": round(amount / 6, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO", "CFT_0%"]},
+                    {"installments": 12, "installment_amount": round(amount / 12, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO", "CFT_0%"]},
                 ],
             },
             {
                 "payment_method_id": "master",
                 "payment_type_id": "credit_card",
-                "name": "Mastercard (simulado)",
+                "name": "Mastercard",
                 "secure_thumbnail": "https://www.mercadopago.com/org-img/MP3/API/logos/master.gif",
                 "thumbnail": "https://www.mercadopago.com/org-img/MP3/API/logos/master.gif",
                 "payer_costs": [
                     {"installments": 1, "installment_amount": round(amount, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO"]},
                     {"installments": 3, "installment_amount": round(amount * 1.05 / 3, 2), "total_amount": round(amount * 1.05, 2), "interest_rate": 0.05, "labels": ["SIMULADO"]},
+                    {"installments": 6, "installment_amount": round(amount * 1.10 / 6, 2), "total_amount": round(amount * 1.10, 2), "interest_rate": 0.10, "labels": ["SIMULADO"]},
+                    {"installments": 12, "installment_amount": round(amount * 1.15 / 12, 2), "total_amount": round(amount * 1.15, 2), "interest_rate": 0.15, "labels": ["SIMULADO"]},
+                ],
+            },
+            {
+                "payment_method_id": "naranja",
+                "payment_type_id": "credit_card",
+                "name": "Naranja",
+                "secure_thumbnail": "https://www.mercadopago.com/org-img/MP3/API/logos/naranja.gif",
+                "thumbnail": "https://www.mercadopago.com/org-img/MP3/API/logos/naranja.gif",
+                "payer_costs": [
+                    {"installments": 1, "installment_amount": round(amount, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO"]},
+                    {"installments": 3, "installment_amount": round(amount / 3, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO", "CFT_0%"]},
+                    {"installments": 6, "installment_amount": round(amount / 6, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO", "CFT_0%"]},
+                    {"installments": 12, "installment_amount": round(amount / 12, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO", "CFT_0%"]},
                 ],
             },
         ]
@@ -122,29 +138,27 @@ class InstallmentsService:
         if not isinstance(catalog, list):
             raise MercadoPagoError("Respuesta inválida de Mercado Pago.")
         
-        # 2. Filtrar solo tarjetas de crédito/débito
+        # 2. Filtrar solo Visa, Mastercard y Naranja
+        ALLOWED_METHODS = {"visa", "master", "naranja"}
+        
         credit_cards = [
             m for m in catalog 
-            if isinstance(m, dict) and m.get("payment_type_id") in ["credit_card", "debit_card"]
+            if isinstance(m, dict) and m.get("id", "").lower() in ALLOWED_METHODS
         ]
         
         if not credit_cards:
-            logger.warning("No se encontraron tarjetas de crédito en el catálogo de MP")
+            logger.warning("No se encontraron los métodos de pago requeridos en el catálogo de MP")
             return self.get_development_installments(amount)
         
-        # 3. Para cada tarjeta real, obtener cuotas usando su BIN representativo
+        # 3. Para cada tarjeta, obtener cuotas usando su BIN representativo
         all_methods = []
         seen_ids = set()
         
-        # Mapeo de IDs a BINs representativos (según MP)
+        # BINs representativos oficiales de MP
         bin_map = {
             "visa": "411111",
             "master": "555555",
-            "amex": "378282",
             "naranja": "589657",
-            "shopping": "603799",
-            "argencard": "503733",
-            "cencosud": "601623",
         }
         
         try:

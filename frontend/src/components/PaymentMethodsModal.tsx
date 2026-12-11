@@ -146,11 +146,19 @@ export default function PaymentMethodsModal({ amount, isOpen, onClose }: Props) 
                   >
                     {/* Logo y nombre */}
                     <div className="flex items-center gap-3 mb-4 pb-3 border-b border-gray-100">
-                      <img
-                        src={method.secure_thumbnail || method.thumbnail}
-                        alt={method.name}
-                        className="w-12 h-8 object-contain"
-                      />
+                      {method.secure_thumbnail || method.thumbnail ? (
+                        <img
+                          src={method.secure_thumbnail || method.thumbnail}
+                          alt={method.name}
+                          className="h-8 object-contain"
+                          style={{ maxWidth: '64px' }}
+                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                        />
+                      ) : (
+                        <div className="w-12 h-8 bg-gray-100 rounded flex items-center justify-center">
+                          <CreditCard size={16} className="text-gray-400" />
+                        </div>
+                      )}
                       <div className="flex-1">
                         <p className="font-bold text-sm text-gray-900">{method.name}</p>
                       </div>

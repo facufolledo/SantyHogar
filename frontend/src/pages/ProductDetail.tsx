@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ShoppingCart, ChevronRight, Star, Minus, Plus, Lock, CreditCard } from 'lucide-react';
+import { ShoppingCart, ChevronRight, Star, Minus, Plus, CreditCard } from 'lucide-react';
 import { useProducts } from '../context/ProductsContext';
 import ProductsErrorBanner from '../components/ProductsErrorBanner';
 import { useCart } from '../context/CartContext';
@@ -209,8 +209,8 @@ const ProductDetail = () => {
                 disabled={product.stock === 0}
                 className="flex-1 flex items-center justify-center gap-2 border-2 border-primary-600 text-primary-600 hover:bg-primary-50 disabled:opacity-30 disabled:cursor-not-allowed font-bold py-3.5 rounded-xl transition-all"
               >
-                {!isLogged ? <Lock size={18} /> : <ShoppingCart size={18} />}
-                {!isLogged ? 'Iniciá sesión' : 'Agregar al carrito'}
+                <ShoppingCart size={18} />
+                Agregar al carrito
               </motion.button>
               <motion.button
                 whileHover={{ scale: 1.02 }}
@@ -219,7 +219,7 @@ const ProductDetail = () => {
                 disabled={product.stock === 0}
                 className="flex-1 bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-xl"
               >
-                {!isLogged ? 'Registrate' : 'Comprar ahora'}
+                Comprar ahora
               </motion.button>
             </div>
           </motion.div>

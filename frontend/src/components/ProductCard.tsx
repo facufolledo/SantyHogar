@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ShoppingCart, Star, Lock } from 'lucide-react';
+import { ShoppingCart, Star } from 'lucide-react';
 import type { Product } from '../data/products';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -99,10 +99,8 @@ const ProductCard = ({ product }: Props) => {
             disabled={product.stock === 0}
             className="w-full flex items-center justify-center gap-1.5 sm:gap-2 bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 disabled:from-gray-300 disabled:to-gray-400 disabled:text-gray-500 text-white text-xs sm:text-sm font-bold py-2.5 sm:py-3 rounded-xl transition-all duration-200 active:scale-95 shadow-md hover:shadow-lg cursor-pointer"
           >
-            {!isLogged ? <Lock size={15} /> : <ShoppingCart size={15} />}
-            <span>
-              {product.stock === 0 ? 'Sin stock' : !isLogged ? 'Inicia sesión' : 'Agregar'}
-            </span>
+            <ShoppingCart size={15} />
+            <span>{product.stock === 0 ? 'Sin stock' : 'Agregar'}</span>
           </button>
         </div>
       </motion.div>
