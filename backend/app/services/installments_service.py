@@ -42,7 +42,6 @@ class InstallmentsService:
                     {"installments": 1, "installment_amount": round(amount, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO"]},
                     {"installments": 3, "installment_amount": round(amount / 3, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO", "CFT_0%"]},
                     {"installments": 6, "installment_amount": round(amount / 6, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO", "CFT_0%"]},
-                    {"installments": 12, "installment_amount": round(amount / 12, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO", "CFT_0%"]},
                 ],
             },
             {
@@ -53,9 +52,8 @@ class InstallmentsService:
                 "thumbnail": "https://www.mercadopago.com/org-img/MP3/API/logos/master.gif",
                 "payer_costs": [
                     {"installments": 1, "installment_amount": round(amount, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO"]},
-                    {"installments": 3, "installment_amount": round(amount * 1.05 / 3, 2), "total_amount": round(amount * 1.05, 2), "interest_rate": 0.05, "labels": ["SIMULADO"]},
-                    {"installments": 6, "installment_amount": round(amount * 1.10 / 6, 2), "total_amount": round(amount * 1.10, 2), "interest_rate": 0.10, "labels": ["SIMULADO"]},
-                    {"installments": 12, "installment_amount": round(amount * 1.15 / 12, 2), "total_amount": round(amount * 1.15, 2), "interest_rate": 0.15, "labels": ["SIMULADO"]},
+                    {"installments": 3, "installment_amount": round(amount / 3, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO", "CFT_0%"]},
+                    {"installments": 6, "installment_amount": round(amount / 6, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO", "CFT_0%"]},
                 ],
             },
             {
@@ -68,7 +66,6 @@ class InstallmentsService:
                     {"installments": 1, "installment_amount": round(amount, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO"]},
                     {"installments": 3, "installment_amount": round(amount / 3, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO", "CFT_0%"]},
                     {"installments": 6, "installment_amount": round(amount / 6, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO", "CFT_0%"]},
-                    {"installments": 12, "installment_amount": round(amount / 12, 2), "total_amount": round(amount, 2), "interest_rate": 0, "labels": ["SIMULADO", "CFT_0%"]},
                 ],
             },
         ]
@@ -248,29 +245,17 @@ class InstallmentsService:
 
     @staticmethod
     def _limit_installments(payer_costs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Limita cuotas a las más relevantes: 1, 3, 6, 12 cuotas.
-        
-        Toma las opciones sin interés primero, luego con interés si es necesario.
-        """
-        relevant_installments = [1, 3, 6, 12]
+        """Solo muestra cuotas sin interés hasta 6 cuotas (1, 3, 6)."""
+        relevant_installments = [1, 3, 6]
         result = []
-        
-        # Primero, opciones sin interés
+
         for target in relevant_installments:
             for cost in payer_costs:
                 if cost.get("installments") == target and cost.get("interest_rate", 0) == 0:
                     result.append(cost)
                     break
-        
-        # Luego, opciones con interés si falta alguna
-        for target in relevant_installments:
-            if not any(c.get("installments") == target for c in result):
-                for cost in payer_costs:
-                    if cost.get("installments") == target:
-                        result.append(cost)
-                        break
-        
-        return result[:4]  # Máximo 4 opciones de cuotas
+
+        return result
 
     @staticmethod
     def _format_method(method: dict[str, Any], metadata_by_id: dict[str, dict[str, Any]]) -> dict[str, Any]:
